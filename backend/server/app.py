@@ -207,7 +207,7 @@ async def create_or_update_report(request: Request):
         return {"success": True, "id": research_id}
     except Exception as e:
         logger.error(f"Error processing report creation: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Internal server error while processing report")
 
 
 @app.put("/api/reports/{research_id}")
@@ -401,7 +401,7 @@ async def chat(chat_request: ChatRequest):
         return {"response": response_message}
     except Exception as e:
         logger.error(f"Error processing chat request: {str(e)}", exc_info=True)
-        return {"error": str(e)}
+        raise HTTPException(status_code=500, detail="Internal server error while processing chat request")
 
 @app.post("/api/reports/{research_id}/chat")
 async def research_report_chat(research_id: str, request: Request):
@@ -438,7 +438,7 @@ async def research_report_chat(research_id: str, request: Request):
         return {"response": response_message}
     except Exception as e:
         logger.error(f"Error in research report chat: {str(e)}", exc_info=True)
-        return {"error": str(e)}
+        raise HTTPException(status_code=500, detail="Internal server error while processing chat request")
 
 @app.put("/api/reports/{research_id}")
 async def update_report(research_id: str, request: Request):
