@@ -5,6 +5,7 @@ import re
 import time
 import shutil
 import traceback
+import unicodedata
 from typing import Awaitable, Dict, List, Any
 from fastapi.responses import JSONResponse, FileResponse
 from gpt_researcher.document.document import DocumentLoader
@@ -29,6 +30,91 @@ except ImportError:
     ChatAgentWithMemory = None
 
 logger = logging.getLogger(__name__)
+
+# Windows reserved device names
+_WINDOWS_RESERVED = frozenset([
+    "CON", "PRN", "AUX", "NUL",
+    "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+    "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
+])
+
+MAX_FILENAME_LENGTH = 255
+MAX_UPLOAD_SIZE = 50 * 1024 * 1024  # 50 MB
+ALLOWED_UPLOAD_EXTENSIONS = frozenset([
+    ".pdf", ".docx", ".doc", ".txt", ".md", ".csv", ".json",
+    ".html", ".htm", ".xml", ".rtf", ".odt", ".pptx", ".xlsx",
+])
+
+
+def secure_filename(filename: str) -> str:
+    """Sanitize a filename to prevent path traversal and other attacks.
+
+    Raises ValueError for filenames that are empty, contain only dots,
+    use Windows reserved names, or exceed length limits.
+    """
+    if not filename or not filename.strip():
+        raise ValueError("Filename is empty")
+
+    # Normalize unicode to NFC form and remove control characters
+    filename = unicodedata.normalize("NFC", filename)
+    filename = "".join(
+        ch for ch in filename if unicodedata.category(ch)[0] != "C"
+    )
+
+    # Remove null bytes explicitly (already handled by control char removal above)
+    filename = filename.replace("\x00", "")
+
+    # Remove Windows drive letters (e.g., "C:")
+    if len(filename) >= 2 and filename[1] == ":" and filename[0].isalpha():
+        filename = filename[2:]
+
+    # Replace path separators
+    filename = filename.replace("\\", "/")
+
+    # If filename contains ".." path traversal, raise error
+    if ".." in filename.split("/"):
+        raise ValueError("Path traversal detected in filename")
+
+    # Remove all path separators (flatten to just the characters)
+    filename = filename.replace("/", "")
+
+    # Remove remaining disallowed characters (keep alnum, dots, hyphens, underscores, spaces)
+    filename = re.sub(r"[^\w.\-\s]", "", filename)
+
+    # Strip leading dots and spaces
+    filename = filename.lstrip(". ")
+
+    if not filename or filename == "." * len(filename):
+        raise ValueError("Filename is empty after sanitization")
+
+    # Check Windows reserved names (without extension)
+    name_part = filename.split(".")[0].upper()
+    if name_part in _WINDOWS_RESERVED:
+        raise ValueError(f"Filename uses a reserved name: {name_part}")
+
+    # Check length (must fit in most filesystem limits)
+    if len(filename.encode("utf-8")) > MAX_FILENAME_LENGTH:
+        raise ValueError("Filename is too long")
+
+    return filename
+
+
+def validate_file_path(file_path: str, base_directory: str) -> str:
+    """Validate that a file path is within the allowed base directory.
+
+    Returns the resolved absolute path if valid.
+    Raises ValueError if the path escapes the base directory or uses symlinks to do so.
+    """
+    base_dir = os.path.realpath(base_directory)
+    resolved_path = os.path.realpath(file_path)
+
+    if not resolved_path.startswith(base_dir + os.sep) and resolved_path != base_dir:
+        raise ValueError(
+            f"Path '{file_path}' resolves outside allowed directory"
+        )
+
+    return resolved_path
+
 
 class CustomLogsHandler:
     """Custom handler to capture streaming logs from the research process"""
@@ -293,25 +379,86 @@ def update_environment_variables(config: Dict[str, str]):
 
 
 async def handle_file_upload(file, DOC_PATH: str) -> Dict[str, str]:
-    file_path = os.path.join(DOC_PATH, os.path.basename(file.filename))
+    # Validate and sanitize the filename
+    try:
+        safe_name = secure_filename(file.filename)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=f"Invalid filename: {e}")
+
+    # Validate file extension
+    _, ext = os.path.splitext(safe_name)
+    if ext.lower() not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File type '{ext}' is not allowed. Permitted: {', '.join(sorted(ALLOWED_UPLOAD_EXTENSIONS))}",
+        )
+
+    # Ensure DOC_PATH exists
+    os.makedirs(DOC_PATH, exist_ok=True)
+
+    # Handle file name conflicts by appending a numeric suffix
+    file_path = os.path.join(DOC_PATH, safe_name)
+    if os.path.exists(file_path):
+        name_base, name_ext = os.path.splitext(safe_name)
+        counter = 1
+        while os.path.exists(file_path):
+            safe_name = f"{name_base}_{counter}{name_ext}"
+            file_path = os.path.join(DOC_PATH, safe_name)
+            counter += 1
+
+    # Validate the target path stays within DOC_PATH
+    try:
+        validate_file_path(file_path, DOC_PATH)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid file path")
+
+    # Write uploaded file content with size enforcement
+    total_size = 0
     with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    print(f"File uploaded to {file_path}")
+        while True:
+            chunk = file.file.read(8192)
+            if not chunk or not isinstance(chunk, (bytes, bytearray)):
+                break
+            total_size += len(chunk)
+            if total_size > MAX_UPLOAD_SIZE:
+                buffer.close()
+                os.remove(file_path)
+                raise HTTPException(
+                    status_code=413,
+                    detail=f"File too large. Maximum size is {MAX_UPLOAD_SIZE // (1024 * 1024)} MB",
+                )
+            buffer.write(chunk)
+
+    logger.info(f"File uploaded to {file_path}")
 
     document_loader = DocumentLoader(DOC_PATH)
     await document_loader.load()
 
-    return {"filename": file.filename, "path": file_path}
+    return {"filename": safe_name, "path": file_path}
 
 
 async def handle_file_deletion(filename: str, DOC_PATH: str) -> JSONResponse:
-    file_path = os.path.join(DOC_PATH, os.path.basename(filename))
-    if os.path.exists(file_path):
-        os.remove(file_path)
-        print(f"File deleted: {file_path}")
+    # Validate and sanitize the filename
+    try:
+        safe_name = secure_filename(filename)
+    except ValueError:
+        return JSONResponse(status_code=400, content={"message": "Invalid filename"})
+
+    file_path = os.path.join(DOC_PATH, safe_name)
+
+    # Validate path stays within DOC_PATH
+    try:
+        validated_path = validate_file_path(file_path, DOC_PATH)
+    except ValueError:
+        return JSONResponse(status_code=400, content={"message": "Invalid file path"})
+
+    if os.path.exists(validated_path):
+        if not os.path.isfile(validated_path):
+            return JSONResponse(status_code=400, content={"message": "Path is not a file"})
+        os.remove(validated_path)
+        logger.info(f"File deleted: {validated_path}")
         return JSONResponse(content={"message": "File deleted successfully"})
     else:
-        print(f"File not found: {file_path}")
         return JSONResponse(status_code=404, content={"message": "File not found"})
 
 
