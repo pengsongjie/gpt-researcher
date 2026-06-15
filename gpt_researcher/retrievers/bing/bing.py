@@ -1,10 +1,11 @@
 # Bing Search Retriever
 
 # libraries
-import os
 import requests
 import json
 import logging
+
+from ..utils import get_retriever_api_key
 
 
 class BingSearch():
@@ -20,21 +21,8 @@ class BingSearch():
         """
         self.query = query
         self.query_domains = query_domains or None
-        self.api_key = self.get_api_key()
+        self.api_key = get_retriever_api_key("BING_API_KEY", "Bing")
         self.logger = logging.getLogger(__name__)
-
-    def get_api_key(self):
-        """
-        Gets the Bing API key
-        Returns:
-
-        """
-        try:
-            api_key = os.environ["BING_API_KEY"]
-        except Exception:
-            raise Exception(
-                "Bing API key not found. Please set the BING_API_KEY environment variable.")
-        return api_key
 
     def search(self, max_results=7) -> list[dict[str]]:
         """

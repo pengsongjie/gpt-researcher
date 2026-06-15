@@ -1,5 +1,4 @@
-import os
-from ..utils import check_pkg
+from ..utils import check_pkg, get_retriever_api_key
 
 
 class ExaSearch:
@@ -17,26 +16,9 @@ class ExaSearch:
         check_pkg("exa_py")
         from exa_py import Exa
         self.query = query
-        self.api_key = self._retrieve_api_key()
+        self.api_key = get_retriever_api_key("EXA_API_KEY", "Exa", "https://exa.ai/")
         self.client = Exa(api_key=self.api_key)
         self.query_domains = query_domains or None
-
-    def _retrieve_api_key(self):
-        """
-        Retrieves the Exa API key from environment variables.
-        Returns:
-            The API key.
-        Raises:
-            Exception: If the API key is not found.
-        """
-        try:
-            api_key = os.environ["EXA_API_KEY"]
-        except KeyError:
-            raise Exception(
-                "Exa API key not found. Please set the EXA_API_KEY environment variable. "
-                "You can obtain your key from https://exa.ai/"
-            )
-        return api_key
 
     def search(
         self, max_results=10, use_autoprompt=False, search_type="neural", **filters

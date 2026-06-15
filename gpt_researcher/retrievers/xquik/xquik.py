@@ -5,9 +5,10 @@
 # $0.00015 per tweet — 33x cheaper than the official X API.
 
 import json
-import os
 import urllib.parse
 import urllib.request
+
+from ..utils import get_retriever_api_key
 
 
 class XquikSearch:
@@ -23,17 +24,7 @@ class XquikSearch:
     def __init__(self, query, query_domains=None, **kwargs):
         self.query = query
         self.query_domains = query_domains
-        self.api_key = self.get_api_key()
-
-    def get_api_key(self):
-        try:
-            api_key = os.environ["XQUIK_API_KEY"]
-        except KeyError:
-            raise Exception(
-                "Xquik API key not found. Please set the XQUIK_API_KEY "
-                "environment variable. Get a key at https://xquik.com"
-            )
-        return api_key
+        self.api_key = get_retriever_api_key("XQUIK_API_KEY", "Xquik", "https://xquik.com")
 
     def search(self, max_results=10):
         """

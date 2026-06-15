@@ -1,9 +1,10 @@
 # SerpApi Retriever
 
 # libraries
-import os
 import requests
 import urllib.parse
+
+from ..utils import get_retriever_api_key
 
 
 class SerpApiSearch():
@@ -18,20 +19,7 @@ class SerpApiSearch():
         """
         self.query = query
         self.query_domains = query_domains or None
-        self.api_key = self.get_api_key()
-
-    def get_api_key(self):
-        """
-        Gets the SerpApi API key
-        Returns:
-
-        """
-        try:
-            api_key = os.environ["SERPAPI_API_KEY"]
-        except Exception:
-            raise Exception("SerpApi API key not found. Please set the SERPAPI_API_KEY environment variable. "
-                            "You can get a key at https://serpapi.com/")
-        return api_key
+        self.api_key = get_retriever_api_key("SERPAPI_API_KEY", "SerpApi", "https://serpapi.com/")
 
     def search(self, max_results=7):
         """

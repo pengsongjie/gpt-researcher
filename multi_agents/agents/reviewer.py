@@ -1,4 +1,4 @@
-from .utils.views import print_agent_output
+from .utils.views import print_agent_output, log_agent_output
 from .utils.llms import call_model
 
 TEMPLATE = """You are an expert research article reviewer. \
@@ -44,17 +44,13 @@ Guidelines: {guidelines}\nDraft: {draft_state.get("draft")}\n
         response = await call_model(prompt, model=task.get("model"))
 
         if task.get("verbose"):
-            if self.websocket and self.stream_output:
-                await self.stream_output(
-                    "logs",
-                    "review_feedback",
-                    f"Review feedback is: {response}...",
-                    self.websocket,
-                )
-            else:
-                print_agent_output(
-                    f"Review feedback is: {response}...", agent="REVIEWER"
-                )
+            await log_agent_output(
+                f"Review feedback is: {response}...",
+                agent="REVIEWER",
+                step="review_feedback",
+                websocket=self.websocket,
+                stream_output=self.stream_output,
+            )
 
         if "None" in response:
             return None

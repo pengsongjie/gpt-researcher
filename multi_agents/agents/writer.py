@@ -1,6 +1,6 @@
 from datetime import datetime
 import json5 as json
-from .utils.views import print_agent_output
+from .utils.views import print_agent_output, log_agent_output
 from .utils.llms import call_model
 
 sample_json = """
@@ -92,48 +92,35 @@ Headers Data: {headers}\n
         return {"headers": response}
 
     async def run(self, research_state: dict):
-        if self.websocket and self.stream_output:
-            await self.stream_output(
-                "logs",
-                "writing_report",
-                f"Writing final research report based on research data...",
-                self.websocket,
-            )
-        else:
-            print_agent_output(
-                f"Writing final research report based on research data...",
-                agent="WRITER",
-            )
+        await log_agent_output(
+            "Writing final research report based on research data...",
+            agent="WRITER",
+            step="writing_report",
+            websocket=self.websocket,
+            stream_output=self.stream_output,
+        )
 
         research_layout_content = await self.write_sections(research_state)
 
         if research_state.get("task").get("verbose"):
-            if self.websocket and self.stream_output:
-                research_layout_content_str = json.dumps(
-                    research_layout_content, indent=2
-                )
-                await self.stream_output(
-                    "logs",
-                    "research_layout_content",
-                    research_layout_content_str,
-                    self.websocket,
-                )
-            else:
-                print_agent_output(research_layout_content, agent="WRITER")
+            content_str = json.dumps(research_layout_content, indent=2)
+            await log_agent_output(
+                content_str,
+                agent="WRITER",
+                step="research_layout_content",
+                websocket=self.websocket,
+                stream_output=self.stream_output,
+            )
 
         headers = self.get_headers(research_state)
         if research_state.get("task").get("follow_guidelines"):
-            if self.websocket and self.stream_output:
-                await self.stream_output(
-                    "logs",
-                    "rewriting_layout",
-                    "Rewriting layout based on guidelines...",
-                    self.websocket,
-                )
-            else:
-                print_agent_output(
-                    "Rewriting layout based on guidelines...", agent="WRITER"
-                )
+            await log_agent_output(
+                "Rewriting layout based on guidelines...",
+                agent="WRITER",
+                step="rewriting_layout",
+                websocket=self.websocket,
+                stream_output=self.stream_output,
+            )
             headers = await self.revise_headers(
                 task=research_state.get("task"), headers=headers
             )

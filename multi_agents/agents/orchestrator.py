@@ -3,7 +3,7 @@ import time
 import datetime
 from langgraph.graph import StateGraph, END
 # from langgraph.checkpoint.memory import MemorySaver
-from .utils.views import print_agent_output
+from .utils.views import print_agent_output, log_agent_output
 from ..memory.research import ResearchState
 from .utils.utils import sanitize_filename
 
@@ -87,10 +87,13 @@ class ChiefEditorAgent:
 
     async def _log_research_start(self):
         message = f"Starting the research process for query '{self.task.get('query')}'..."
-        if self.websocket and self.stream_output:
-            await self.stream_output("logs", "starting_research", message, self.websocket)
-        else:
-            print_agent_output(message, "MASTER")
+        await log_agent_output(
+            message,
+            agent="MASTER",
+            step="starting_research",
+            websocket=self.websocket,
+            stream_output=self.stream_output,
+        )
 
     async def run_research_task(self, task_id=None):
         """

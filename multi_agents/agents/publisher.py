@@ -3,7 +3,7 @@ from .utils.file_formats import \
     write_md_to_word, \
     write_text_to_md
 
-from .utils.views import print_agent_output
+from .utils.views import print_agent_output, log_agent_output
 
 
 class PublisherAgent:
@@ -63,9 +63,12 @@ class PublisherAgent:
     async def run(self, research_state: dict):
         task = research_state.get("task")
         publish_formats = task.get("publish_formats")
-        if self.websocket and self.stream_output:
-            await self.stream_output("logs", "publishing", f"Publishing final research report based on retrieved data...", self.websocket)
-        else:
-            print_agent_output(output="Publishing final research report based on retrieved data...", agent="PUBLISHER")
+        await log_agent_output(
+            "Publishing final research report based on retrieved data...",
+            agent="PUBLISHER",
+            step="publishing",
+            websocket=self.websocket,
+            stream_output=self.stream_output,
+        )
         final_research_report = await self.publish_research_report(research_state, publish_formats)
         return {"report": final_research_report}
