@@ -5,6 +5,8 @@ import os
 import requests
 import json
 
+from ..utils import get_retriever_api_key
+
 
 class SerperSearch():
     """
@@ -27,7 +29,7 @@ class SerperSearch():
         self.language = language or os.getenv("SERPER_LANGUAGE")
         self.time_range = time_range or os.getenv("SERPER_TIME_RANGE")
         self.exclude_sites = exclude_sites or self._get_exclude_sites_from_env()
-        self.api_key = self.get_api_key()
+        self.api_key = get_retriever_api_key("SERPER_API_KEY", "Serper", "https://serper.dev/")
 
     def _get_exclude_sites_from_env(self):
         """
@@ -40,19 +42,6 @@ class SerperSearch():
             # Split by comma and strip whitespace
             return [site.strip() for site in exclude_sites_env.split(",") if site.strip()]
         return []
-
-    def get_api_key(self):
-        """
-        Gets the Serper API key
-        Returns:
-
-        """
-        try:
-            api_key = os.environ["SERPER_API_KEY"]
-        except Exception:
-            raise Exception("Serper API key not found. Please set the SERPER_API_KEY environment variable. "
-                            "You can get a key at https://serper.dev/")
-        return api_key
 
     def search(self, max_results=7):
         """

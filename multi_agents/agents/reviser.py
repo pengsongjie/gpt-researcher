@@ -1,4 +1,4 @@
-from .utils.views import print_agent_output
+from .utils.views import print_agent_output, log_agent_output
 from .utils.llms import call_model
 import json
 
@@ -56,17 +56,13 @@ You MUST return nothing but a JSON in the following format:
         revision = await self.revise_draft(draft_state)
 
         if draft_state.get("task").get("verbose"):
-            if self.websocket and self.stream_output:
-                await self.stream_output(
-                    "logs",
-                    "revision_notes",
-                    f"Revision notes: {revision.get('revision_notes')}",
-                    self.websocket,
-                )
-            else:
-                print_agent_output(
-                    f"Revision notes: {revision.get('revision_notes')}", agent="REVISOR"
-                )
+            await log_agent_output(
+                f"Revision notes: {revision.get('revision_notes')}",
+                agent="REVISOR",
+                step="revision_notes",
+                websocket=self.websocket,
+                stream_output=self.stream_output,
+            )
 
         return {
             "draft": revision.get("draft"),

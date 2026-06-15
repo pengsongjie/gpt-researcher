@@ -1,6 +1,6 @@
 from gpt_researcher import GPTResearcher
 from colorama import Fore, Style
-from .utils.views import print_agent_output
+from .utils.views import print_agent_output, log_agent_output
 
 
 class ResearchAgent:
@@ -36,10 +36,13 @@ class ResearchAgent:
         query = task.get("query")
         source = task.get("source", "web")
 
-        if self.websocket and self.stream_output:
-            await self.stream_output("logs", "initial_research", f"Running initial research on the following query: {query}", self.websocket)
-        else:
-            print_agent_output(f"Running initial research on the following query: {query}", agent="RESEARCHER")
+        await log_agent_output(
+            f"Running initial research on the following query: {query}",
+            agent="RESEARCHER",
+            step="initial_research",
+            websocket=self.websocket,
+            stream_output=self.stream_output,
+        )
         return {"task": task, "initial_research": await self.research(query=query, verbose=task.get("verbose"),
                                                                       source=source, tone=self.tone, headers=self.headers)}
 
@@ -49,10 +52,13 @@ class ResearchAgent:
         parent_query = task.get("query")
         source = task.get("source", "web")
         verbose = task.get("verbose")
-        if self.websocket and self.stream_output:
-            await self.stream_output("logs", "depth_research", f"Running in depth research on the following report topic: {topic}", self.websocket)
-        else:
-            print_agent_output(f"Running in depth research on the following report topic: {topic}", agent="RESEARCHER")
+        await log_agent_output(
+            f"Running in depth research on the following report topic: {topic}",
+            agent="RESEARCHER",
+            step="depth_research",
+            websocket=self.websocket,
+            stream_output=self.stream_output,
+        )
         research_draft = await self.run_subtopic_research(parent_query=parent_query, subtopic=topic,
                                                           verbose=verbose, source=source, headers=self.headers)
         return {"draft": research_draft}

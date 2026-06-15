@@ -1,9 +1,10 @@
 # Tavily API Retriever
 
 # libraries
-import os
 import requests
 import json
+
+from ..utils import get_retriever_api_key
 
 
 class GoogleSearch:
@@ -19,36 +20,9 @@ class GoogleSearch:
         self.query = query
         self.headers = headers or {}
         self.query_domains = query_domains or None
-        self.api_key = self.headers.get("google_api_key") or self.get_api_key()  # Use the passed api_key or fallback to environment variable
-        self.cx_key = self.headers.get("google_cx_key") or self.get_cx_key()  # Use the passed cx_key or fallback to environment variable
-
-    def get_api_key(self):
-        """
-        Gets the Google API key
-        Returns:
-
-        """
-        # Get the API key
-        try:
-            api_key = os.environ["GOOGLE_API_KEY"]
-        except Exception:
-            raise Exception("Google API key not found. Please set the GOOGLE_API_KEY environment variable. "
-                            "You can get a key at https://developers.google.com/custom-search/v1/overview")
-        return api_key
-
-    def get_cx_key(self):
-        """
-        Gets the Google CX key
-        Returns:
-
-        """
-        # Get the API key
-        try:
-            api_key = os.environ["GOOGLE_CX_KEY"]
-        except Exception:
-            raise Exception("Google CX key not found. Please set the GOOGLE_CX_KEY environment variable. "
-                            "You can get a key at https://developers.google.com/custom-search/v1/overview")
-        return api_key
+        google_url = "https://developers.google.com/custom-search/v1/overview"
+        self.api_key = self.headers.get("google_api_key") or get_retriever_api_key("GOOGLE_API_KEY", "Google", google_url)
+        self.cx_key = self.headers.get("google_cx_key") or get_retriever_api_key("GOOGLE_CX_KEY", "Google CX", google_url)
 
     def search(self, max_results=7):
         """

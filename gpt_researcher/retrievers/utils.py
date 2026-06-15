@@ -41,6 +41,30 @@ async def stream_output(log_type, step, content, websocket=None, with_data=False
         except Exception as e:
             logger.error(f"Error streaming output: {e}")
 
+def get_retriever_api_key(env_var: str, provider: str, help_url: str = "") -> str:
+    """Retrieve an API key from the environment for a search provider.
+
+    Args:
+        env_var: Name of the environment variable holding the key.
+        provider: Human-readable provider name used in error messages.
+        help_url: Optional URL where the user can obtain a key.
+
+    Returns:
+        The API key string.
+
+    Raises:
+        Exception: If the environment variable is not set.
+    """
+    try:
+        return os.environ[env_var]
+    except KeyError:
+        url_hint = f" You can get a key at {help_url}" if help_url else ""
+        raise Exception(
+            f"{provider} API key not found. "
+            f"Please set the {env_var} environment variable.{url_hint}"
+        )
+
+
 def check_pkg(pkg: str) -> None:
     """
     Checks if a package is installed and raises an error if not.

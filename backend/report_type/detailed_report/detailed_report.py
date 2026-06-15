@@ -1,10 +1,10 @@
 import asyncio
-import hashlib
-import time
 from typing import List, Dict, Set, Optional, Any
 from fastapi import WebSocket
 
 from gpt_researcher import GPTResearcher
+from gpt_researcher.utils.helpers import generate_research_id
+from .._helpers import create_researcher
 
 
 class DetailedReport:
@@ -39,47 +39,31 @@ class DetailedReport:
         self.headers = headers or {}
         self.complement_source_urls = complement_source_urls
         self.max_search_results = max_search_results
-        
-        # Generate a unique research ID for this report
-        self.research_id = self._generate_research_id(query)
-        
-        # Initialize researcher with optional MCP parameters
-        gpt_researcher_params = {
-            "query": self.query,
-            "query_domains": self.query_domains,
-            "report_type": "research_report",
-            "report_source": self.report_source,
-            "source_urls": self.source_urls,
-            "document_urls": self.document_urls,
-            "config_path": self.config_path,
-            "tone": self.tone,
-            "websocket": self.websocket,
-            "headers": self.headers,
-            "complement_source_urls": self.complement_source_urls,
-        }
 
-        # Add MCP parameters if provided
-        if mcp_configs is not None:
-            gpt_researcher_params["mcp_configs"] = mcp_configs
-        if mcp_strategy is not None:
-            gpt_researcher_params["mcp_strategy"] = mcp_strategy
+        self.research_id = generate_research_id(query, prefix="detailed")
 
-        self.gpt_researcher = GPTResearcher(**gpt_researcher_params)
+        self.gpt_researcher = create_researcher(
+            query=self.query,
+            query_domains=self.query_domains,
+            report_type="research_report",
+            report_source=self.report_source,
+            source_urls=self.source_urls,
+            document_urls=self.document_urls,
+            tone=self.tone,
+            config_path=self.config_path,
+            websocket=self.websocket,
+            headers=self.headers,
+            complement_source_urls=self.complement_source_urls,
+            mcp_configs=mcp_configs,
+            mcp_strategy=mcp_strategy,
+            max_search_results=max_search_results,
+        )
 
-        # Override max_search_results_per_query if provided by user
-        if max_search_results is not None:
-            self.gpt_researcher.cfg.max_search_results_per_query = int(max_search_results)
         self.existing_headers: List[Dict] = []
         self.global_context: List[str] = []
         self.global_written_sections: List[str] = []
         self.global_urls: Set[str] = set(
             self.source_urls) if self.source_urls else set()
-
-    def _generate_research_id(self, query: str) -> str:
-        """Generate a unique research ID from query and timestamp."""
-        timestamp = str(int(time.time()))
-        query_hash = hashlib.md5(query.encode()).hexdigest()[:8]
-        return f"detailed_{timestamp}_{query_hash}"
 
     async def run(self) -> str:
         await self._initial_research()

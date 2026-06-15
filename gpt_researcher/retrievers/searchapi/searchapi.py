@@ -1,9 +1,10 @@
 # SearchApi Retriever
 
 # libraries
-import os
 import requests
 import urllib.parse
+
+from ..utils import get_retriever_api_key
 
 
 class SearchApiSearch():
@@ -17,20 +18,7 @@ class SearchApiSearch():
             query:
         """
         self.query = query
-        self.api_key = self.get_api_key()
-
-    def get_api_key(self):
-        """
-        Gets the SearchApi API key
-        Returns:
-
-        """
-        try:
-            api_key = os.environ["SEARCHAPI_API_KEY"]
-        except Exception:
-            raise Exception("SearchApi key not found. Please set the SEARCHAPI_API_KEY environment variable. "
-                            "You can get a key at https://www.searchapi.io/")
-        return api_key
+        self.api_key = get_retriever_api_key("SEARCHAPI_API_KEY", "SearchApi", "https://www.searchapi.io/")
 
     def search(self, max_results=7):
         """

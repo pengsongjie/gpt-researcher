@@ -28,6 +28,7 @@ from .skills.deep_research import DeepResearchSkill
 from .skills.image_generator import ImageGenerator
 from .skills.researcher import ResearchConductor
 from .skills.writer import ReportGenerator
+from .utils.helpers import generate_research_id
 from .utils.enum import ReportSource, ReportType, Tone
 from .utils.llm import create_chat_completion
 from .vector_store import VectorStoreWrapper
@@ -206,11 +207,7 @@ class GPTResearcher:
             A unique string identifier for this research session.
         """
         if not self._research_id:
-            import hashlib
-            import time
-            # Create unique ID from query + timestamp
-            unique_str = f"{self.query}_{time.time()}"
-            self._research_id = f"research_{hashlib.md5(unique_str.encode()).hexdigest()[:12]}"
+            self._research_id = generate_research_id(self.query)
         return self._research_id
 
     def _resolve_mcp_strategy(self, mcp_strategy: str | None, mcp_max_iterations: int | None) -> str:
