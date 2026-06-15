@@ -2,8 +2,11 @@
 
 # libraries
 import os
+import logging
 import requests
 import urllib.parse
+
+logger = logging.getLogger(__name__)
 
 
 class SerpApiSearch():
@@ -28,8 +31,8 @@ class SerpApiSearch():
         """
         try:
             api_key = os.environ["SERPAPI_API_KEY"]
-        except Exception:
-            raise Exception("SerpApi API key not found. Please set the SERPAPI_API_KEY environment variable. "
+        except KeyError:
+            raise ValueError("SerpApi API key not found. Please set the SERPAPI_API_KEY environment variable. "
                             "You can get a key at https://serpapi.com/")
         return api_key
 
@@ -76,7 +79,7 @@ class SerpApiSearch():
                         search_response.append(search_result)
                         results_processed += 1
         except Exception as e:
-            print(f"Error: {e}. Failed fetching sources. Resulting in empty response.")
+            logger.error(f"Failed fetching SerpApi sources: {e}")
             search_response = []
 
         return search_response

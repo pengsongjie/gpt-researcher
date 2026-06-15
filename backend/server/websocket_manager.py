@@ -47,7 +47,7 @@ class WebSocketManager:
                 else:
                     break
             except Exception as e:
-                print(f"Error in sender task: {e}")
+                logger.error(f"Error in sender task: {e}")
                 break
 
     async def connect(self, websocket: WebSocket):
@@ -59,7 +59,7 @@ class WebSocketManager:
             self.sender_tasks[websocket] = asyncio.create_task(
                 self.start_sender(websocket))
         except Exception as e:
-            print(f"Error connecting websocket: {e}")
+            logger.error(f"Error connecting websocket: {e}")
             if websocket in self.active_connections:
                 await self.disconnect(websocket)
 

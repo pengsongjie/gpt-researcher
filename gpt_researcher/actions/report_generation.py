@@ -56,7 +56,7 @@ async def write_report_introduction(
         )
         return introduction
     except Exception as e:
-        logger.error(f"Error in generating report introduction: {e}")
+        logger.error(f"Error in generating report introduction: {e}", exc_info=True)
     return ""
 
 
@@ -108,7 +108,7 @@ async def write_conclusion(
         )
         return conclusion
     except Exception as e:
-        logger.error(f"Error in writing conclusion: {e}")
+        logger.error(f"Error in writing conclusion: {e}", exc_info=True)
     return ""
 
 
@@ -153,7 +153,7 @@ async def summarize_url(
         )
         return summary
     except Exception as e:
-        logger.error(f"Error in summarizing URL: {e}")
+        logger.error(f"Error in summarizing URL: {e}", exc_info=True)
     return ""
 
 
@@ -202,7 +202,7 @@ async def generate_draft_section_titles(
         )
         return section_titles.split("\n")
     except Exception as e:
-        logger.error(f"Error in generating draft section titles: {e}")
+        logger.error(f"Error in generating draft section titles: {e}", exc_info=True)
     return []
 
 
@@ -287,7 +287,8 @@ Place each image on its own line after the relevant section header or paragraph.
             cost_callback=cost_callback,
             **kwargs
         )
-    except Exception:
+    except Exception as first_err:
+        logger.warning(f"Report generation failed with system+user messages, retrying with single message: {first_err}")
         try:
             report = await create_chat_completion(
                 model=cfg.smart_llm_model,
@@ -304,6 +305,6 @@ Place each image on its own line after the relevant section header or paragraph.
                 **kwargs
             )
         except Exception as e:
-            print(f"Error in generate_report: {e}")
+            logger.error(f"Error in generate_report (both attempts failed): {e}", exc_info=True)
 
     return report

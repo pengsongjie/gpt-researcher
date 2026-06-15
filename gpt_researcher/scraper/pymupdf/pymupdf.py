@@ -1,8 +1,11 @@
+import logging
 import os
 import requests
 import tempfile
 from urllib.parse import urlparse
 from langchain_community.document_loaders import PyMuPDFLoader
+
+logger = logging.getLogger(__name__)
 
 
 class PyMuPDFScraper:
@@ -28,7 +31,7 @@ class PyMuPDFScraper:
         try:
             result = urlparse(self.link)
             return all([result.scheme, result.netloc])  # Check for valid scheme and network location
-        except Exception:
+        except ValueError:
             return False
 
     def scrape(self) -> tuple[str, list[str], str]:
@@ -73,8 +76,8 @@ class PyMuPDFScraper:
             return content, image, title
 
         except requests.exceptions.Timeout:
-            print(f"Download timed out. Please check the link : {self.link}")
+            logger.warning(f"Download timed out for PDF: {self.link}")
             return "", [], ""
         except Exception as e:
-            print(f"Error loading PDF : {self.link} {e}")
+            logger.error(f"Error loading PDF {self.link}: {e}")
             return "", [], ""

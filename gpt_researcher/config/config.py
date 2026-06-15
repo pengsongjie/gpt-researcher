@@ -150,7 +150,7 @@ class Config:
             try:
                 self.validate_doc_path()
             except Exception as e:
-                print(f"Warning: Error validating doc_path: {str(e)}. Using default doc_path.")
+                warnings.warn(f"Error validating doc_path: {e}. Using default doc_path.")
                 self.doc_path = DEFAULT_CONFIG['DOC_PATH']
 
     @classmethod

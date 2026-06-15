@@ -1,6 +1,10 @@
-from bs4 import BeautifulSoup
+import logging
 import os
+
+from bs4 import BeautifulSoup
 from ..utils import get_relevant_images
+
+logger = logging.getLogger(__name__)
 
 class FireCrawl:
 
@@ -78,5 +82,5 @@ class FireCrawl:
             return content, image_urls, title
 
         except Exception as e:
-            print("Error! : " + str(e))
+            logger.error(f"Error scraping {self.link} with FireCrawl: {e}")
             return "", [], ""

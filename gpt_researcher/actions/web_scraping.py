@@ -37,7 +37,7 @@ async def scrape_urls(
             if 'image_urls' in item:
                 images.extend(item['image_urls'])
     except Exception as e:
-        print(f"{Fore.RED}Error in scrape_urls: {e}{Style.RESET_ALL}")
+        logger.error(f"Error in scrape_urls: {e}")
 
     return scraped_data, images
 

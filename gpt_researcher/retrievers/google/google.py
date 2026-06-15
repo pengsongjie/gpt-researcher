@@ -4,6 +4,9 @@
 import os
 import requests
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class GoogleSearch:
@@ -31,8 +34,8 @@ class GoogleSearch:
         # Get the API key
         try:
             api_key = os.environ["GOOGLE_API_KEY"]
-        except Exception:
-            raise Exception("Google API key not found. Please set the GOOGLE_API_KEY environment variable. "
+        except KeyError:
+            raise ValueError("Google API key not found. Please set the GOOGLE_API_KEY environment variable. "
                             "You can get a key at https://developers.google.com/custom-search/v1/overview")
         return api_key
 
@@ -45,8 +48,8 @@ class GoogleSearch:
         # Get the API key
         try:
             api_key = os.environ["GOOGLE_CX_KEY"]
-        except Exception:
-            raise Exception("Google CX key not found. Please set the GOOGLE_CX_KEY environment variable. "
+        except KeyError:
+            raise ValueError("Google CX key not found. Please set the GOOGLE_CX_KEY environment variable. "
                             "You can get a key at https://developers.google.com/custom-search/v1/overview")
         return api_key
 
@@ -74,10 +77,11 @@ class GoogleSearch:
             return
         try:
             search_results = json.loads(resp.text)
-        except Exception:
-            return
+        except (json.JSONDecodeError, ValueError) as e:
+            logger.error(f"Failed to parse Google search response: {e}")
+            return []
         if search_results is None:
-            return
+            return []
 
         results = search_results.get("items", [])
         search_results = []
@@ -93,7 +97,8 @@ class GoogleSearch:
                     "href": result["link"],
                     "body": result["snippet"],
                 }
-            except Exception:
+            except KeyError as e:
+                logger.warning(f"Skipping malformed Google search result (missing {e})")
                 continue
             search_results.append(search_result)
 
