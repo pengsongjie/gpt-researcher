@@ -1,8 +1,11 @@
 import aiofiles
+import logging
 import urllib
 import uuid
 import mistune
 import os
+
+logger = logging.getLogger(__name__)
 
 async def write_to_file(filename: str, text: str) -> None:
     """Asynchronously write text to a file in UTF-8 encoding.
@@ -62,7 +65,7 @@ async def write_md_to_pdf(text: str, path: str) -> str:
                base_url=None)
         print(f"Report written to {file_path}")
     except Exception as e:
-        print(f"Error in converting Markdown to PDF: {e}")
+        logger.error(f"Error converting Markdown to PDF: {e}")
         return ""
 
     encoded_file_path = urllib.parse.quote(file_path)
@@ -100,5 +103,5 @@ async def write_md_to_word(text: str, path: str) -> str:
         return encoded_file_path
 
     except Exception as e:
-        print(f"Error in converting Markdown to DOCX: {e}")
+        logger.error(f"Error converting Markdown to DOCX: {e}")
         return ""

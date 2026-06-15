@@ -1,7 +1,11 @@
+import logging
+
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 
 from ..utils import get_relevant_images, extract_title, get_text_from_soup, clean_soup
+
+logger = logging.getLogger(__name__)
 
 class BeautifulSoupScraper:
 
@@ -38,5 +42,5 @@ class BeautifulSoupScraper:
             return content, image_urls, title
 
         except Exception as e:
-            print("Error! : " + str(e))
+            logger.error(f"Error scraping {self.link}: {e}")
             return "", [], ""

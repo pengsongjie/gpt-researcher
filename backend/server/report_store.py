@@ -1,7 +1,10 @@
 import asyncio
 import json
+import logging
 from pathlib import Path
 from typing import Any, Dict, List
+
+logger = logging.getLogger(__name__)
 
 
 class ReportStore:
@@ -19,7 +22,8 @@ class ReportStore:
             data = json.loads(self._path.read_text(encoding="utf-8"))
             if isinstance(data, dict):
                 return data  # type: ignore[return-value]
-        except Exception:
+        except (json.JSONDecodeError, OSError) as e:
+            logger.warning(f"Failed to read report store {self._path}: {e}")
             return {}
         return {}
 

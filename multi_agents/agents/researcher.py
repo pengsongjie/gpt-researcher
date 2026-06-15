@@ -1,5 +1,6 @@
+import logging
+
 from gpt_researcher import GPTResearcher
-from colorama import Fore, Style
 from .utils.views import print_agent_output
 
 
@@ -27,7 +28,7 @@ class ResearchAgent:
             report = await self.research(parent_query=parent_query, query=subtopic,
                                          research_report="subtopic_report", verbose=verbose, source=source, tone=self.tone, headers=None)
         except Exception as e:
-            print(f"{Fore.RED}Error in researching topic {subtopic}: {e}{Style.RESET_ALL}")
+            logging.getLogger(__name__).error(f"Error in researching topic {subtopic}: {e}")
             report = None
         return {subtopic: report}
 

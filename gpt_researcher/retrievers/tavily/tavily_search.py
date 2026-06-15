@@ -5,10 +5,13 @@ using the Tavily API.
 """
 
 import json
+import logging
 import os
 from typing import Literal, Optional, Sequence
 
 import requests
+
+logger = logging.getLogger(__name__)
 
 
 class TavilySearch:
@@ -120,6 +123,6 @@ class TavilySearch:
                 {"href": obj["url"], "body": obj["content"]} for obj in sources
             ]
         except Exception as e:
-            print(f"Error: {e}. Failed fetching sources. Resulting in empty response.")
+            logger.error(f"Failed fetching Tavily sources: {e}")
             search_response = []
         return search_response

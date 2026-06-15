@@ -1,5 +1,8 @@
+import logging
 from itertools import islice
 from ..utils import check_pkg
+
+logger = logging.getLogger(__name__)
 
 
 class Duckduckgo:
@@ -24,6 +27,6 @@ class Duckduckgo:
         try:
             search_response = self.ddg.text(self.query, region='wt-wt', max_results=max_results)
         except Exception as e:
-            print(f"Error: {e}. Failed fetching sources. Resulting in empty response.")
+            logger.error(f"Failed fetching DuckDuckGo sources: {e}")
             search_response = []
         return search_response

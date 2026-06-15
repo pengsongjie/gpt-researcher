@@ -31,8 +31,8 @@ class BingSearch():
         """
         try:
             api_key = os.environ["BING_API_KEY"]
-        except Exception:
-            raise Exception(
+        except KeyError:
+            raise ValueError(
                 "Bing API key not found. Please set the BING_API_KEY environment variable.")
         return api_key
 
@@ -71,9 +71,9 @@ class BingSearch():
         try:
             search_results = json.loads(resp.text)
             results = search_results["webPages"]["value"]
-        except Exception as e:
+        except (json.JSONDecodeError, KeyError) as e:
             self.logger.error(
-                f"Error parsing Bing search results: {e}. Resulting in empty response.")
+                f"Error parsing Bing search results: {e}")
             return []
         if search_results is None:
             self.logger.warning(f"No search results found for query: {self.query}")

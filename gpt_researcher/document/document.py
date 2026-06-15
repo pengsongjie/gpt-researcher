@@ -1,4 +1,5 @@
 import asyncio
+import logging
 import os
 from typing import List, Union
 from langchain_community.document_loaders import (
@@ -11,6 +12,8 @@ from langchain_community.document_loaders import (
     UnstructuredWordDocumentLoader
 )
 from langchain_community.document_loaders import BSHTMLLoader
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentLoader:
@@ -82,11 +85,9 @@ class DocumentLoader:
                 try:
                     ret_data = loader.load()
                 except Exception as e:
-                    print(f"Failed to load HTML document : {file_path}")
-                    print(e)
+                    logger.error(f"Failed to load document {file_path}: {e}")
 
         except Exception as e:
-            print(f"Failed to load document : {file_path}")
-            print(e)
+            logger.error(f"Failed to load document {file_path}: {e}")
 
         return ret_data

@@ -1,7 +1,11 @@
+import logging
+
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
 import requests
 from ..utils import get_relevant_images, extract_title
+
+logger = logging.getLogger(__name__)
 
 class WebBaseLoaderScraper:
 
@@ -39,5 +43,5 @@ class WebBaseLoaderScraper:
             return content, image_urls, title
 
         except Exception as e:
-            print("Error! : " + str(e))
+            logger.error(f"Error scraping {self.link}: {e}")
             return "", [], ""

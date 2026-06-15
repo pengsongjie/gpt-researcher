@@ -1,3 +1,4 @@
+import logging
 import os
 import aiohttp
 import tempfile
@@ -10,6 +11,8 @@ from langchain_community.document_loaders import (
     UnstructuredPowerPointLoader,
     UnstructuredWordDocumentLoader
 )
+
+logger = logging.getLogger(__name__)
 
 
 class OnlineDocumentLoader:
@@ -51,12 +54,10 @@ class OnlineDocumentLoader:
 
                     return await self._load_document(tmp_file_path, self._get_extension(url).strip('.'))
         except aiohttp.ClientError as e:
-            print(f"Failed to process {url}")
-            print(e)
+            logger.error(f"Failed to download {url}: {e}")
             return []
         except Exception as e:
-            print(f"Unexpected error processing {url}")
-            print(e)
+            logger.error(f"Unexpected error processing {url}: {e}")
             return []
 
     async def _load_document(self, file_path: str, file_extension: str) -> list:
@@ -79,8 +80,7 @@ class OnlineDocumentLoader:
                 ret_data = loader.load()
 
         except Exception as e:
-            print(f"Failed to load document : {file_path}")
-            print(e)
+            logger.error(f"Failed to load document {file_path}: {e}")
         finally:
             os.remove(file_path)  # 删除临时文件
 

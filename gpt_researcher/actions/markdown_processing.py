@@ -1,6 +1,9 @@
+import logging
 import re
 import markdown
 from typing import List, Dict
+
+logger = logging.getLogger(__name__)
 
 def extract_headers(markdown_text: str) -> List[Dict]:
     """
@@ -88,7 +91,7 @@ def table_of_contents(markdown_text: str) -> str:
         toc = "## Table of Contents\n\n" + generate_table_of_contents(headers)
         return toc
     except Exception as e:
-        print("table_of_contents Exception : ", e)
+        logger.error(f"Error generating table of contents: {e}")
         return markdown_text
 
 def add_references(report_markdown: str, visited_urls: set) -> str:
@@ -108,5 +111,5 @@ def add_references(report_markdown: str, visited_urls: set) -> str:
         updated_markdown_report = report_markdown + url_markdown
         return updated_markdown_report
     except Exception as e:
-        print(f"Encountered exception in adding source urls : {e}")
+        logger.error(f"Error adding references to report: {e}")
         return report_markdown

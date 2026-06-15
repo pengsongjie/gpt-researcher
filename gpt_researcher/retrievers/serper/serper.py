@@ -4,6 +4,9 @@
 import os
 import requests
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class SerperSearch():
@@ -49,8 +52,8 @@ class SerperSearch():
         """
         try:
             api_key = os.environ["SERPER_API_KEY"]
-        except Exception:
-            raise Exception("Serper API key not found. Please set the SERPER_API_KEY environment variable. "
+        except KeyError:
+            raise ValueError("Serper API key not found. Please set the SERPER_API_KEY environment variable. "
                             "You can get a key at https://serper.dev/")
         return api_key
 
@@ -109,8 +112,9 @@ class SerperSearch():
             return
         try:
             search_results = json.loads(resp.text)
-        except Exception:
-            return
+        except (json.JSONDecodeError, ValueError) as e:
+            logger.error(f"Failed to parse Serper search response: {e}")
+            return []
         if search_results is None:
             return
 
